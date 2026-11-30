@@ -7,6 +7,20 @@ use std::str::FromStr;
 #[derive(PartialOrd, PartialEq, Ord, Eq, Debug, Copy, Clone, Hash, Serialize, Deserialize)]
 pub struct Version([u16; 3]);
 
+impl Version {
+    pub fn major(&self) -> u16 {
+        self.0[0]
+    }
+
+    pub fn minor(&self) -> u16 {
+        self.0[1]
+    }
+
+    pub fn patch(&self) -> u16 {
+        self.0[2]
+    }
+}
+
 impl From<[u16; 3]> for Version {
     fn from(value: [u16; 3]) -> Self {
         Self(value)
