@@ -1,10 +1,10 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 use std::num::ParseIntError;
 use std::str::FromStr;
 
-#[derive(PartialOrd, PartialEq, Ord, Eq, Debug, Copy, Clone, Hash, Serialize, Deserialize)]
+#[derive(PartialOrd, PartialEq, Ord, Eq, Debug, Copy, Clone, Hash)]
 pub struct Version([u16; 3]);
 
 impl Version {
@@ -39,6 +39,55 @@ impl Display for Version {
     }
 }
 
+impl FromStr for Version {
+    type Err = ParseError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let mut iter = s
+            .splitn(3, '.')
+            .map(|part| part.parse().map_err(ParseError::ParseInt));
+
+        let mut next = || iter.next().ok_or(ParseError::Missing).flatten();
+
+        Ok(Self([next()?, next()?, next()?]))
+    }
+}
+
+impl Serialize for Version {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for Version {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct VersionVisitor;
+
+        impl serde::de::Visitor<'_> for VersionVisitor {
+            type Value = Version;
+
+            fn expecting(&self, f: &mut Formatter) -> std::fmt::Result {
+                f.write_str("a version string in the form \"2.1.5\"")
+            }
+
+            fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                v.parse().map_err(E::custom)
+            }
+        }
+
+        deserializer.deserialize_str(VersionVisitor)
+    }
+}
+
 #[derive(Debug)]
 pub enum ParseError {
     ParseInt(ParseIntError),
@@ -60,17 +109,3 @@ impl Display for ParseError {
 }
 
 impl Error for ParseError {}
-
-impl FromStr for Version {
-    type Err = ParseError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut iter = s
-            .splitn(3, '.')
-            .map(|part| part.parse().map_err(ParseError::ParseInt));
-
-        let mut next = || iter.next().ok_or(ParseError::Missing).flatten();
-
-        Ok(Self([next()?, next()?, next()?]))
-    }
-}

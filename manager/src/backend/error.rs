@@ -43,6 +43,9 @@ pub enum BackendError {
 
     #[error("Factorio Server Crate Error: {0}")]
     FactorioServerCrateError(#[from] factorio_server::error::ServerError),
+
+    #[error("ReqwestError: {0}")]
+    ReqwestError(#[from] reqwest::Error),
 }
 
 impl From<(StatusCode, &str)> for BackendError {

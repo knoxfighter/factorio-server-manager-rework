@@ -1,13 +1,23 @@
-use std::collections::BTreeMap;
+use crate::components::combobox::*;
+use crate::shared::version::{LatestReleases, VersionSelector};
 use dioxus::prelude::*;
 use factorio_version::Version;
-use crate::components::combobox::*;
+use std::collections::BTreeMap;
 
 #[component]
 pub fn NewInstance() -> Element {
+    let releases = use_resource(fetch_releases);
+    let releases = use_memo(move || {
+        releases().and_then(Result::ok).and_then(|r| {
+            let stable = format!("stable ({})", r.stable.headless);
+            let experimental = format!("experimental ({})", r.experimental.headless);
+            Some((stable, experimental))
+        })
+    });
+
     let versions = use_resource(get_factorio_versions);
     let versions = use_memo(move || {
-        let t = versions().and_then(Result::ok).map(|mut v| {
+        versions().and_then(Result::ok).map(|mut v| {
             v.sort();
             let mut groups: BTreeMap<(u16, u16), Vec<Version>> = BTreeMap::new();
 
@@ -19,19 +29,19 @@ pub fn NewInstance() -> Element {
             }
 
             groups
-        });
-        t
+        })
     });
-    // TODO: this creates a copy might be worth it to already sort on the server!
-    if let Some(versions) = versions() {
+
+    if let (Some(versions), Some((stable, experimental))) = (versions(), releases()) {
         let mut query = use_signal(String::new);
+        let mut selected_version = use_signal(|| Some(VersionSelector::Stable));
 
         rsx! {
             div {
                 form {
                     onsubmit: move |event: Event<FormData>| {
                         event.prevent_default();
-                        // tracing::info!("submit: {event:?} - {selected_version}");
+                        info!("submit: {event:?} - {selected_version:?}");
                         // let t = match event.get_first("name").unwrap() {
                         //     FormValue::Text(t) => Ok(t),
                         //     FormValue::File(_) => Err("test".to_string()),
@@ -43,28 +53,30 @@ pub fn NewInstance() -> Element {
                         "Name"
                         input { name: "name" }
                     }
-                    Combobox::<Version> {
+                    Combobox::<VersionSelector> {
                         query: Some(query()),
                         on_query_change: move |q| query.set(q),
+                        value: Some(selected_version.into()),
+                        on_value_change: move |v| selected_version.set(v),
                         placeholder: "Select a version",
                         aria_label: "Select a version",
                         list_aria_label: "Versions",
-                        ComboboxEmpty { "No Version found." },
-                        ComboboxOption::<Version> {
+                        ComboboxEmpty { "No Version found." }
+                        ComboboxOption::<VersionSelector> {
                             index: 0usize,
-                            value: [0,0,0],
-                            text_value: "stable",
-                            {"stable"}
+                            value: VersionSelector::Stable,
+                            text_value: stable.clone(),
+                            {stable}
                         }
-                        ComboboxOption::<Version> {
+                        ComboboxOption::<VersionSelector> {
                             index: 1usize,
-                            value: [0,0,1],
-                            text_value: "experimental",
-                            {"experimental"}
+                            value: VersionSelector::Experimental,
+                            text_value: experimental.clone(),
+                            {experimental}
                         }
                         for (i, value) in versions.iter().map(|(_, vec)| vec).flatten().enumerate() {
-                            ComboboxOption::<Version> {
-                                index: i+2,
+                            ComboboxOption::<VersionSelector> {
+                                index: i + 2,
                                 value: value.clone(),
                                 text_value: value.to_string(),
                                 {value.to_string()}
@@ -77,9 +89,7 @@ pub fn NewInstance() -> Element {
         }
     } else {
         rsx! {
-            div {
-                "loading..."
-            }
+            div { "loading..." }
         }
     }
 }
@@ -96,4 +106,18 @@ async fn get_factorio_versions() -> ServerFnResult<Vec<Version>> {
         .map_err(BackendError::from)?;
 
     Ok(versions.keys().map(|v| (*v).into()).collect())
+}
+
+#[get("/api/factorio_releases")]
+async fn fetch_releases() -> ServerFnResult<LatestReleases> {
+    use crate::backend::error::BackendError;
+
+    Ok(reqwest::get("https://factorio.com/api/latest-releases")
+        .await
+        .map_err(BackendError::from)?
+        .error_for_status()
+        .map_err(BackendError::from)?
+        .json::<LatestReleases>()
+        .await
+        .map_err(BackendError::from)?)
 }

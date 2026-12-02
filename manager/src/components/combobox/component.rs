@@ -63,7 +63,9 @@ pub struct ComboboxProps<T: Clone + PartialEq + 'static = String> {
 
 #[component]
 pub fn Combobox<T: Clone + PartialEq + 'static>(props: ComboboxProps<T>) -> Element {
-    let base = attributes!(div { class: Styles::dx_combobox });
+    let base = attributes!(div {
+        class: Styles::dx_combobox
+    });
     let merged = merge_attributes(vec![base, props.attributes]);
 
     rsx! {
@@ -87,10 +89,7 @@ pub fn Combobox<T: Clone + PartialEq + 'static>(props: ComboboxProps<T>) -> Elem
                     placeholder: props.placeholder,
                     aria_label: props.aria_label.clone(),
                 }
-                ChevronsUpDown {
-                    class: Styles::dx_combobox_expand_icon,
-                    size: "16px",
-                }
+                ChevronsUpDown { class: Styles::dx_combobox_expand_icon, size: "16px" }
             }
             combobox::ComboboxList {
                 class: Styles::dx_combobox_list,
@@ -103,20 +102,21 @@ pub fn Combobox<T: Clone + PartialEq + 'static>(props: ComboboxProps<T>) -> Elem
 
 #[component]
 pub fn ComboboxEmpty(props: ComboboxEmptyProps) -> Element {
-    let base = attributes!(div { class: Styles::dx_combobox_empty });
+    let base = attributes!(div {
+        class: Styles::dx_combobox_empty
+    });
     let merged = merge_attributes(vec![base, props.attributes]);
 
     rsx! {
-        combobox::ComboboxEmpty {
-            attributes: merged,
-            {props.children}
-        }
+        combobox::ComboboxEmpty { attributes: merged, {props.children} }
     }
 }
 
 #[component]
 pub fn ComboboxOption<T: Clone + PartialEq + 'static>(props: ComboboxOptionProps<T>) -> Element {
-    let base = attributes!(div { class: Styles::dx_combobox_option });
+    let base = attributes!(div {
+        class: Styles::dx_combobox_option
+    });
     let merged = merge_attributes(vec![base, props.attributes]);
 
     rsx! {
@@ -131,10 +131,7 @@ pub fn ComboboxOption<T: Clone + PartialEq + 'static>(props: ComboboxOptionProps
             attributes: merged,
             {props.children}
             combobox::ComboboxItemIndicator {
-                Check {
-                    class: Styles::dx_combobox_check_icon,
-                    size: "16px",
-                }
+                Check { class: Styles::dx_combobox_check_icon, size: "16px" }
             }
         }
     }

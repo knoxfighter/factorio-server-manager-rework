@@ -12,7 +12,9 @@ struct Styles;
 
 #[component]
 pub fn Select<T: Clone + PartialEq + 'static>(props: SelectProps<T>) -> Element {
-    let base = attributes!(div { class: Styles::dx_select });
+    let base = attributes!(div {
+        class: Styles::dx_select
+    });
     let merged = merge_attributes(vec![base, props.attributes]);
 
     rsx! {
@@ -28,8 +30,7 @@ pub fn Select<T: Clone + PartialEq + 'static>(props: SelectProps<T>) -> Element 
             roving_loop: props.roving_loop,
             typeahead_timeout: props.typeahead_timeout,
             attributes: merged,
-            select::SelectTrigger {
-                class: Styles::dx_select_trigger,
+            select::SelectTrigger { class: Styles::dx_select_trigger,
                 select::SelectValue {}
                 ChevronDown {
                     class: "dx-select-expand-icon",
@@ -37,17 +38,16 @@ pub fn Select<T: Clone + PartialEq + 'static>(props: SelectProps<T>) -> Element 
                     stroke: "var(--primary-color-7)",
                 }
             }
-            select::SelectList {
-                class: Styles::dx_select_list,
-                {props.children}
-            }
+            select::SelectList { class: Styles::dx_select_list, {props.children} }
         }
     }
 }
 
 #[component]
 pub fn SelectMulti<T: Clone + PartialEq + 'static>(props: SelectMultiProps<T>) -> Element {
-    let base = attributes!(div { class: Styles::dx_select });
+    let base = attributes!(div {
+        class: Styles::dx_select
+    });
     let merged = merge_attributes(vec![base, props.attributes]);
 
     rsx! {
@@ -63,8 +63,7 @@ pub fn SelectMulti<T: Clone + PartialEq + 'static>(props: SelectMultiProps<T>) -
             roving_loop: props.roving_loop,
             typeahead_timeout: props.typeahead_timeout,
             attributes: merged,
-            select::SelectTrigger {
-                class: Styles::dx_select_trigger,
+            select::SelectTrigger { class: Styles::dx_select_trigger,
                 select::SelectValue {}
                 ChevronDown {
                     class: "dx-select-expand-icon",
@@ -72,31 +71,28 @@ pub fn SelectMulti<T: Clone + PartialEq + 'static>(props: SelectMultiProps<T>) -
                     stroke: "var(--primary-color-7)",
                 }
             }
-            select::SelectList {
-                class: Styles::dx_select_list,
-                {props.children}
-            }
+            select::SelectList { class: Styles::dx_select_list, {props.children} }
         }
     }
 }
 
 #[component]
 pub fn SelectGroupLabel(props: SelectGroupLabelProps) -> Element {
-    let base = attributes!(div { class: Styles::dx_select_group_label });
+    let base = attributes!(div {
+        class: Styles::dx_select_group_label
+    });
     let merged = merge_attributes(vec![base, props.attributes]);
 
     rsx! {
-        select::SelectGroupLabel {
-            id: props.id,
-            attributes: merged,
-            {props.children}
-        }
+        select::SelectGroupLabel { id: props.id, attributes: merged, {props.children} }
     }
 }
 
 #[component]
 pub fn SelectOption<T: Clone + PartialEq + 'static>(props: SelectOptionProps<T>) -> Element {
-    let base = attributes!(div { class: Styles::dx_select_option });
+    let base = attributes!(div {
+        class: Styles::dx_select_option
+    });
     let merged = merge_attributes(vec![base, props.attributes]);
 
     rsx! {
@@ -111,10 +107,7 @@ pub fn SelectOption<T: Clone + PartialEq + 'static>(props: SelectOptionProps<T>)
             attributes: merged,
             {props.children}
             select::SelectItemIndicator {
-                Check {
-                    size: "1rem",
-                    stroke: "var(--secondary-color-5)",
-                }
+                Check { size: "1rem", stroke: "var(--secondary-color-5)" }
             }
         }
     }
