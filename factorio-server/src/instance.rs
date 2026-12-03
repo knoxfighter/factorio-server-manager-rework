@@ -4,7 +4,7 @@ use crate::factorio_tracker::FactorioTracker;
 use crate::manager::Manager;
 use crate::utilities::{get_random_port, symlink_file, symlink_folder};
 use factorio_version::Version;
-use rand::Rng;
+use rand::RngExt;
 use rand::distr::Alphanumeric;
 use rcon::Connection;
 use serde::Serialize;
@@ -294,7 +294,7 @@ impl<'a> Instance<'a> {
 
         let pid = tokio::fs::read_to_string(&pid_file).await?;
         let pid = pid.parse::<Pid>()?;
-        let system = System::new_all();
+        let system = System::new_all()?;
         let process = system.process(pid);
         if process.is_some() {
             return Err(ServerError::AlreadyRunningError);

@@ -41,4 +41,6 @@ pub enum ServerError {
     AlreadyRunningError,
     #[error("Invalid Version Format: {0}")]
     InvalidVersionFormat(#[from] factorio_version::ParseError),
+    #[error("SysInfoError: {0}")]
+    SysInfoError(#[from] sysinfo::Error),
 }
