@@ -2,6 +2,7 @@ use crate::Route;
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{use_toast, ToastOptions};
 use std::time::Duration;
+use crate::components::button::Button;
 
 const HEADER: Asset = asset!("/assets/styling/header.css");
 const ICON: Asset = asset!("/assets/factorio-wheel.png");
@@ -18,7 +19,7 @@ pub fn Header() -> Element {
             img { src: ICON }
 
             div {
-                button {
+                Button {
                     onclick: move |_| async move {
                         if let Err(e) = logout().await {
                             toast_api

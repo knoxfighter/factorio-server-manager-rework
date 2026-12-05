@@ -3,6 +3,7 @@ use crate::shared::version::{LatestReleases, VersionSelector};
 use dioxus::prelude::*;
 use factorio_version::Version;
 use std::collections::BTreeMap;
+use crate::components::input::Input;
 
 #[component]
 pub fn NewInstance() -> Element {
@@ -35,13 +36,14 @@ pub fn NewInstance() -> Element {
     if let (Some(versions), Some((stable, experimental))) = (versions(), releases()) {
         let mut query = use_signal(String::new);
         let mut selected_version = use_signal(|| Some(VersionSelector::Stable));
+        let mut name = use_signal(String::new);
 
         rsx! {
             div {
                 form {
                     onsubmit: move |event: Event<FormData>| {
                         event.prevent_default();
-                        info!("submit: {event:?} - {selected_version:?}");
+                        info!("submit: {name:?} - {selected_version:?}");
                         // let t = match event.get_first("name").unwrap() {
                         //     FormValue::Text(t) => Ok(t),
                         //     FormValue::File(_) => Err("test".to_string()),
@@ -51,7 +53,7 @@ pub fn NewInstance() -> Element {
                     },
                     label {
                         "Name"
-                        input { name: "name" }
+                        Input { name: "name", r#type: "text", placeholder: "Instance Name", value: name, oninput: move |e: FormEvent| name.set(e.value()) }
                     }
                     Combobox::<VersionSelector> {
                         query: Some(query()),
@@ -83,7 +85,7 @@ pub fn NewInstance() -> Element {
                             }
                         }
                     }
-                    input { name: "Create", r#type: "submit", value: "Create" }
+                    Input { name: "Create", r#type: "submit", value: "Create" }
                 }
             }
         }
