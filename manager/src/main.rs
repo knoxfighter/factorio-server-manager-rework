@@ -11,7 +11,7 @@ mod backend;
 mod components;
 mod layouts;
 pub mod password;
-mod shared;
+pub(crate) mod shared;
 mod views;
 
 #[derive(Debug, Clone, Routable, PartialEq)]

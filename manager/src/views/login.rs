@@ -77,7 +77,7 @@ pub async fn login(username: String, password: Password) -> ServerFnResult {
     let user = User::login(db, username, password).await?;
 
     session
-        .insert(SESSION_USER_KEY, user.uuid)
+        .insert(SESSION_USER_KEY, user.id)
         .await
         .map_err(BackendError::from)?;
 

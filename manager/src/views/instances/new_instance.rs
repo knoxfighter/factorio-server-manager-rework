@@ -1,12 +1,48 @@
 use crate::components::combobox::*;
-use crate::shared::version::{LatestReleases, VersionSelector};
+use crate::shared::version::{fetch_releases, get_factorio_versions, VersionSelector};
 use dioxus::prelude::*;
 use factorio_version::Version;
 use std::collections::BTreeMap;
 use crate::components::input::Input;
 
+#[derive(Clone, Default, PartialEq, Debug)]
+struct FormErrors {
+    name: Option<String>,
+    version: Option<String>,
+}
+
+impl FormErrors {
+    fn is_empty(&self) -> bool {
+        self.name.is_none() && self.version.is_none()
+    }
+}
+
+fn validate(name: &str, version: Option<VersionSelector>) -> FormErrors {
+    FormErrors {
+        name: name.trim().is_empty().then(|| "Name is required.".to_string()),
+        version: version
+            .is_none()
+            .then(|| "Please select a version.".to_string()),
+    }
+}
+
+#[component]
+fn FieldError(error: Option<String>) -> Element {
+    rsx! {
+        if let Some(error) = error {
+            div {
+                role: "alert",
+                style: "color: var(--secondary-error-color); font-size: 0.875rem;",
+                "{error}"
+            }
+        }
+    }
+}
+
 #[component]
 pub fn NewInstance() -> Element {
+    let mut errors = use_signal(FormErrors::default);
+
     let releases = use_resource(fetch_releases);
     let releases = use_memo(move || {
         releases().and_then(Result::ok).and_then(|r| {
@@ -38,28 +74,52 @@ pub fn NewInstance() -> Element {
         let mut selected_version = use_signal(|| Some(VersionSelector::Stable));
         let mut name = use_signal(String::new);
 
+        let onsubmit = move |event: Event<FormData>| {
+            event.prevent_default();
+
+            let validation = validate(&name(), selected_version());
+            let valid = validation.is_empty();
+            errors.set(validation);
+            if !valid {
+                return Ok(());
+            }
+
+            info!("submit: {name:?} - {selected_version:?}");
+            // let t = match event.get_first("name").unwrap() {
+            //     FormValue::Text(t) => Ok(t),
+            //     FormValue::File(_) => Err("test".to_string()),
+            // }
+            //     .unwrap();
+            Ok(())
+        };
+
         rsx! {
             div {
                 form {
-                    onsubmit: move |event: Event<FormData>| {
-                        event.prevent_default();
-                        info!("submit: {name:?} - {selected_version:?}");
-                        // let t = match event.get_first("name").unwrap() {
-                        //     FormValue::Text(t) => Ok(t),
-                        //     FormValue::File(_) => Err("test".to_string()),
-                        // }
-                        //     .unwrap();
-                        Ok(())
-                    },
+                    onsubmit,
                     label {
                         "Name"
-                        Input { name: "name", r#type: "text", placeholder: "Instance Name", value: name, oninput: move |e: FormEvent| name.set(e.value()) }
+                        Input {
+                            name: "name",
+                            r#type: "text",
+                            placeholder: "Instance Name",
+                            value: name,
+                            aria_invalid: errors().name.is_some(),
+                            oninput: move |e: FormEvent| {
+                                name.set(e.value());
+                                errors.write().name = None;
+                            },
+                        }
                     }
+                    FieldError { error: errors().name }
                     Combobox::<VersionSelector> {
                         query: Some(query()),
                         on_query_change: move |q| query.set(q),
                         value: Some(selected_version.into()),
-                        on_value_change: move |v| selected_version.set(v),
+                        on_value_change: move |v| {
+                            selected_version.set(v);
+                            errors.write().version = None;
+                        },
                         placeholder: "Select a version",
                         aria_label: "Select a version",
                         list_aria_label: "Versions",
@@ -85,6 +145,7 @@ pub fn NewInstance() -> Element {
                             }
                         }
                     }
+                    FieldError { error: errors().version }
                     Input { name: "Create", r#type: "submit", value: "Create" }
                 }
             }
@@ -94,32 +155,4 @@ pub fn NewInstance() -> Element {
             div { "loading..." }
         }
     }
-}
-
-#[get("/api/factorio_versions", state: axum::Extension<crate::backend::AppState>)]
-async fn get_factorio_versions() -> ServerFnResult<Vec<Version>> {
-    use crate::backend::error::BackendError;
-
-    let versions = state
-        .manager
-        .cache()
-        .get_available_versions()
-        .await
-        .map_err(BackendError::from)?;
-
-    Ok(versions.keys().map(|v| (*v).into()).collect())
-}
-
-#[get("/api/factorio_releases")]
-async fn fetch_releases() -> ServerFnResult<LatestReleases> {
-    use crate::backend::error::BackendError;
-
-    Ok(reqwest::get("https://factorio.com/api/latest-releases")
-        .await
-        .map_err(BackendError::from)?
-        .error_for_status()
-        .map_err(BackendError::from)?
-        .json::<LatestReleases>()
-        .await
-        .map_err(BackendError::from)?)
 }

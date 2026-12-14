@@ -16,29 +16,29 @@ dioxus-icons = { version = "0.1.0", default-features = false }
 
 reqwest = { version = "0.13.5", features = ["json"] }
 thiserror = { version = "2.0.21" }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 tracing-subscriber = "0.3.23"
 factorio-version = { path = "../factorio-version" }
 
 # server only stuff
 axum = { version = "0.8.9", optional = true }
-tokio = { version = "1.54.1", features = ["full"], optional = true }
+tokio = { version = "1.54.2", features = ["full"], optional = true }
 dotenvy = { version = "0.15.7", optional = true }
-diesel = { version = "2.4.0", features = ["sqlite", "returning_clauses_for_sqlite_3_35"], optional = true }
+diesel = { version = "2.4.1", features = ["sqlite", "returning_clauses_for_sqlite_3_35"], optional = true }
 diesel_migrations = { version = "2.4.0", features = ["sqlite"], optional = true }
-diesel-async = { version = "0.10.0", features = ["tokio", "sqlite", "sync-connection-wrapper", "bb8", "async-connection-wrapper", "migrations"], optional = true }
+diesel-async = { version = "0.10.1", features = ["tokio", "sqlite", "sync-connection-wrapper", "bb8", "async-connection-wrapper", "migrations"], optional = true }
 libsqlite3-sys = { version = "0.40.0", features = ["bundled"], optional = true }
-tower = { version = "0.5.2", features = ["tokio"], optional = true }
+tower = { version = "0.5.3", features = ["tokio"], optional = true }
 tower-http = { version = "0.7.1", features = ["auth"], optional = true }
 tower-sessions = { version = "0.15.0", features = ["signed"], optional = true }
 tower-sessions-core = { version = "0.15.0", features = ["deletion-task"], optional = true }
 time = { version = "0.3.55", optional = true }
 argon2 = { version = "0.6.0", features = ["default"], optional = true }
 uuid = { version = "1.29.3", features = ["v4"], optional = true }
-rand = { version = "0.10.4", optional = true }
-factorio-server = { path = "../factorio-server", optional = true }
+rand = { version = "0.10.5", optional = true }
 clap = { version = "4.6.10", features = ["derive", "env"], optional = true }
+factorio-server = { path = "../factorio-server", optional = true }
 
 [features]
 default = ["web"]

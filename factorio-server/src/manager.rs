@@ -37,6 +37,7 @@ impl Manager {
     }
 
     /// prepare a new instance, will download and await factorio and all needed mods.
+    /// `name` is used on the filesystem to identify the instance. Make sure to validate before!
     pub async fn prepare_instance(
         &self,
         name: String,

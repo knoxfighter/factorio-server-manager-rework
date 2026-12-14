@@ -20,7 +20,7 @@ use uuid::Uuid;
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
 #[diesel(table_name = users)]
 struct LoginUser {
-    pub uuid: String,
+    pub id: i32,
     pub username: String,
     pub password: String,
 }
@@ -39,16 +39,16 @@ impl LoginUser {
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
 #[diesel(table_name = users)]
 pub struct User {
-    pub uuid: String,
+    pub id: i32,
     pub username: String,
 }
 
 impl User {
-    pub async fn get_by_uuid(db: &DbPool, user_id: &str) -> Result<Self, BackendError> {
+    pub async fn get_by_id(db: &DbPool, user_id: i32) -> Result<Self, BackendError> {
         let mut conn = db.get().await?;
 
         let r = users::table
-            .filter(users::uuid.eq(user_id))
+            .filter(users::id.eq(user_id))
             .select(User::as_select())
             .first(&mut conn)
             .await?;
@@ -67,11 +67,8 @@ impl User {
             .hash_password(password.as_ref().as_bytes())?
             .to_string();
 
-        let uuid = Uuid::new_v4().to_string();
-
         let res = diesel::insert_into(users::table)
             .values((
-                users::uuid.eq(uuid),
                 users::username.eq(username.as_ref()),
                 users::password.eq(password),
             ))
@@ -126,7 +123,7 @@ impl User {
 impl From<LoginUser> for User {
     fn from(user: LoginUser) -> Self {
         Self {
-            uuid: user.uuid,
+            id: user.id,
             username: user.username,
         }
     }
@@ -146,7 +143,7 @@ where
         let session = Session::from_request_parts(parts, state)
             .await
             .map_err(BackendError::from)?;
-        let user_id: String = session
+        let user_id: i32 = session
             .get(SESSION_USER_KEY)
             .await
             .map_err(BackendError::from)?
@@ -158,7 +155,7 @@ where
             .await
             .map_err(BackendError::from)?;
 
-        let user = Self::get_by_uuid(&state.db, &user_id)
+        let user = Self::get_by_id(&state.db, user_id)
             .await
             .map_err(|_| (StatusCode::UNAUTHORIZED, "user not found"))
             .map_err(BackendError::from)?;
