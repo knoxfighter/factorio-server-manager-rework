@@ -14,18 +14,18 @@ dioxus-cli-config = "0.7.10"
 dioxus-primitives = { git = "https://github.com/DioxusLabs/components", default-features = false, version = "0.0.1" }
 dioxus-icons = { version = "0.1.0", default-features = false }
 
-reqwest = { version = "0.13.5", features = ["json"] }
-thiserror = { version = "2.0.21" }
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
+reqwest = { workspace = true, features = ["json"] }
+thiserror = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
 tracing-subscriber = "0.3.23"
-factorio-version = { path = "../factorio-version" }
+factorio-version = { workspace = true }
 
 # server only stuff
 axum = { version = "0.8.9", optional = true }
-tokio = { version = "1.54.2", features = ["full"], optional = true }
-dotenvy = { version = "0.15.7", optional = true }
-diesel = { version = "2.4.1", features = ["sqlite", "returning_clauses_for_sqlite_3_35"], optional = true }
+tokio = { workspace = true, features = ["full"], optional = true }
+dotenvy = { workspace = true, optional = true }
+diesel = { workspace = true, features = ["default", "sqlite", "returning_clauses_for_sqlite_3_35"], optional = true }
 diesel_migrations = { version = "2.4.0", features = ["sqlite"], optional = true }
 diesel-async = { version = "0.10.1", features = ["tokio", "sqlite", "sync-connection-wrapper", "bb8", "async-connection-wrapper", "migrations"], optional = true }
 libsqlite3-sys = { version = "0.40.0", features = ["bundled"], optional = true }
@@ -36,7 +36,7 @@ tower-sessions-core = { version = "0.15.0", features = ["deletion-task"], option
 time = { version = "0.3.55", optional = true }
 argon2 = { version = "0.6.0", features = ["default"], optional = true }
 uuid = { version = "1.29.3", features = ["v4"], optional = true }
-rand = { version = "0.10.5", optional = true }
+rand = { workspace = true, optional = true }
 clap = { version = "4.6.10", features = ["derive", "env"], optional = true }
 factorio-server = { path = "../factorio-server", optional = true }
 

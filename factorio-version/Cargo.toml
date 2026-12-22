@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-serde = { version = "1.0.229", features = ["derive"] }
-diesel = { version = "2.4.1", default-features = false, features = ["sqlite"], optional = true }
+serde = { workspace = true, features = ["derive"] }
+diesel = { workspace = true, features = ["sqlite"], optional = true }
 
 [features]
 diesel = ["dep:diesel"]
