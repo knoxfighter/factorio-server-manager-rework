@@ -4,7 +4,19 @@ use std::fmt::{Display, Formatter};
 use std::num::ParseIntError;
 use std::str::FromStr;
 
+#[cfg(feature = "diesel")]
+use diesel::{
+    backend::Backend,
+    deserialize::{FromSqlRow, FromSql},
+    expression::AsExpression,
+    serialize::{IsNull, Output, ToSql},
+    sql_types::Text,
+    sqlite::Sqlite,
+};
+
 #[derive(PartialOrd, PartialEq, Ord, Eq, Debug, Copy, Clone, Hash)]
+#[cfg_attr(feature = "diesel", derive(AsExpression, FromSqlRow))]
+#[cfg_attr(feature = "diesel", diesel(sql_type = Text))]
 pub struct Version([u16; 3]);
 
 impl Version {
@@ -109,3 +121,20 @@ impl Display for ParseError {
 }
 
 impl Error for ParseError {}
+
+#[cfg(feature = "diesel")]
+impl ToSql<Text, Sqlite> for Version {
+    fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Sqlite>) -> diesel::serialize::Result {
+        out.set_value(self.to_string());
+        Ok(IsNull::No)
+    }
+}
+
+#[cfg(feature = "diesel")]
+impl<DB: Backend> FromSql<Text, DB> for Version where *const str: FromSql<Text, DB> {
+    fn from_sql(bytes: DB::RawValue<'_>) -> diesel::deserialize::Result<Self> {
+        let s = <*const str as FromSql<Text, DB>>::from_sql(bytes)?;
+        // UNSAFE: Pointer is valid for the lifetime of `bytes`.
+        Ok(Version::from_str(unsafe {&*s})?)
+    }
+}

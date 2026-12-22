@@ -14,7 +14,6 @@ use diesel_async::RunQueryDsl;
 use dioxus::server::ServerFnError;
 use rand::distr::{Alphanumeric, SampleString};
 use tower_sessions_core::Session;
-use uuid::Uuid;
 
 #[derive(Queryable, Selectable, Clone, Debug)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]

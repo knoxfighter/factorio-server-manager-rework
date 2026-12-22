@@ -63,5 +63,6 @@ server = [
     "uuid",
     "rand",
     "factorio-server",
+    "factorio-version/diesel",
     "clap"
 ]
