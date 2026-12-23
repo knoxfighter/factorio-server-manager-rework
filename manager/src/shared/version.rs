@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use factorio_version::Version;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 pub enum VersionSelector {
     Stable,
     Experimental,

@@ -77,20 +77,16 @@ pub fn NewInstance() -> Element {
         let onsubmit = move |event: Event<FormData>| {
             event.prevent_default();
 
-            let validation = validate(&name(), selected_version());
-            let valid = validation.is_empty();
-            errors.set(validation);
-            if !valid {
-                return Ok(());
-            }
+            async move {
+                let validation = validate(&name(), selected_version());
+                let valid = validation.is_empty();
+                errors.set(validation);
+                if !valid {
+                    return;
+                }
 
-            info!("submit: {name:?} - {selected_version:?}");
-            // let t = match event.get_first("name").unwrap() {
-            //     FormValue::Text(t) => Ok(t),
-            //     FormValue::File(_) => Err("test".to_string()),
-            // }
-            //     .unwrap();
-            Ok(())
+                new_instance(name(), selected_version().unwrap()).await;
+            }
         };
 
         rsx! {
@@ -155,4 +151,9 @@ pub fn NewInstance() -> Element {
             div { "loading..." }
         }
     }
+}
+
+#[post("/api/instances/new", _user: crate::backend::models::users::User)]
+pub async fn new_instance(name: String, version: VersionSelector) -> ServerFnResult {
+    Ok(())
 }

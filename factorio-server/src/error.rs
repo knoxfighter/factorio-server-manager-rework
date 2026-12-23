@@ -43,4 +43,6 @@ pub enum ServerError {
     InvalidVersionFormat(#[from] factorio_version::ParseError),
     #[error("SysInfoError: {0}")]
     SysInfoError(#[from] sysinfo::Error),
+    #[error("Invalid Filename: {0}")]
+    InvalidFilename(String),
 }

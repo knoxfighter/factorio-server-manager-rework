@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use crate::Progress;
 use crate::cache::Cache;
 use crate::data::Data;
@@ -6,8 +7,11 @@ use crate::instance::{Instance, InstanceSettings};
 use crate::utilities::assure_subdir;
 use factorio_version::Version;
 use std::fs::create_dir_all;
-use std::path::{Path, PathBuf};
+use std::io::ErrorKind;
+use std::path::{Component, Path, PathBuf};
+use tokio::fs;
 use tokio::fs::rename;
+use crate::drop_guard::DropGuard;
 
 pub struct Manager {
     root_path: PathBuf,
@@ -30,6 +34,49 @@ impl Manager {
             data: Data::new(root_path.join("data"))?,
             instances_path,
         })
+    }
+
+    /// Validate a filename for use as an instance name.
+    /// Will use the local filesystem to validate the filename.
+    /// When moving to a different filesystem, filenames might get invalidated.
+    pub async fn validate_filename(filename: &str) -> Result<(), ServerError> {
+        if filename.is_empty() || filename.len() > 255 || filename.contains('\0') {
+            return Err(ServerError::InvalidFilename("empty, too long, or contains NUL".into()));
+        }
+
+        // Check for path traversal. Input path must be a single normal component.
+        let mut comps = Path::new(filename).components();
+        match (comps.next(), comps.next()) {
+            // check if only one component that is a "normal" one. So no .., ., etc
+            (Some(Component::Normal(c)), None) if c == OsStr::new(filename) => {}
+            _ => return Err(ServerError::InvalidFilename("not a single plain folder name".into())),
+        }
+
+        // Create temporary directory for testing
+        let tmp_base = std::env::temp_dir().join("FSM_TEST");
+        fs::create_dir_all(&tmp_base).await?;
+        let tmp_base = tmp_base.canonicalize()?;
+
+        let tmp_target = tmp_base.join(filename);
+        // check if directory could be created (or already exists)
+        match fs::create_dir(&tmp_target).await {
+            Ok(()) => {},
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {},
+            Err(e) => return Err(e.into()),
+        };
+
+        let _drop_guard = DropGuard::new(|| {
+            // ignore error, dangling folder is fine.
+            std::fs::remove_dir_all(&tmp_target).ok();
+        });
+
+        // final sanity check if dir is really where it should be
+        let tmp_target = tmp_target.canonicalize()?;
+        if tmp_target.parent() != Some(tmp_base.as_path()) || !tmp_target.is_dir() {
+            return Err(ServerError::InvalidFilename("resolved outside the expected directory or not a directory".into()));
+        }
+
+        Ok(())
     }
 
     pub fn cache(&self) -> &Cache {
