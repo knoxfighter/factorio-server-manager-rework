@@ -138,3 +138,36 @@ impl<DB: Backend> FromSql<Text, DB> for Version where *const str: FromSql<Text, 
         Ok(Version::from_str(unsafe {&*s})?)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_parse() {
+        assert_eq!(Version::from_str("1.2.3").unwrap(), [1,2,3].into());
+        assert_eq!(Version::from_str("2.25.100").unwrap(), [2, 25, 100].into());
+
+        assert!(Version::from_str("1.2").is_err());
+        assert!(Version::from_str("1.2.3.4").is_err());
+        assert!(Version::from_str("").is_err());
+        assert!(Version::from_str("a.b.c").is_err());
+    }
+
+    #[test]
+    fn version_serde_serialize() {
+        let v: Version = [1,2,3].into();
+        assert_eq!(serde_json::to_string(&v).unwrap(), "\"1.2.3\"");
+    }
+
+    #[test]
+    fn version_serde_deserialize() {
+        let v: Version = serde_json::from_str("\"1.2.3\"").unwrap();
+        assert_eq!(v, [1,2,3].into());
+
+        assert!(serde_json::from_str::<Version>("\"1.2\"").is_err());
+        assert!(serde_json::from_str::<Version>("\"1.2.3.4\"").is_err());
+        assert!(serde_json::from_str::<Version>("\"\"").is_err());
+        assert!(serde_json::from_str::<Version>("\"a.b.c\"").is_err());
+    }
+}
