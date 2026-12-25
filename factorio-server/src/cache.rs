@@ -6,7 +6,6 @@ use crate::utilities::assure_subdir;
 use dashmap::{DashMap, Entry};
 use factorio_version::Version;
 use futures_lite::StreamExt;
-use rc_zip_tokio::ReadZip;
 use reqwest::Client;
 use scraper::Selector;
 use std::collections::HashMap;

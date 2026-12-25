@@ -1,12 +1,36 @@
-use diesel::{Queryable, Selectable};
-use factorio_version::Version;
+use crate::backend::error::BackendError;
 use crate::backend::schema::instances;
+use crate::backend::DbPool;
+use diesel::ExpressionMethods;
+use diesel::{QueryDsl, Queryable, QueryableByName, Selectable, SelectableHelper};
+use diesel_async::RunQueryDsl;
+use factorio_version::VersionTarget;
 
-#[derive(Queryable, Selectable, Clone, Debug)]
+#[derive(Queryable, Selectable, QueryableByName, Clone, Debug)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
 #[diesel(table_name = instances)]
-struct Instance {
-    pub id: i32,
+pub struct Instance {
     pub name: String,
-    pub factorio_version: Version,
+    pub factorio_version: VersionTarget,
+}
+
+impl Instance {
+    pub async fn get_by_name(db: &DbPool, name: impl AsRef<str>) -> Result<Instance, BackendError> {
+        let mut conn = db.get().await?;
+
+        Ok(instances::table
+            .filter(instances::name.eq(name.as_ref()))
+            .select(Instance::as_select())
+            .first::<Instance>(&mut conn)
+            .await?)
+    }
+
+    pub async fn create(db: &DbPool, name: impl AsRef<str>, version: VersionTarget) -> Result<Instance, BackendError> {
+        let mut conn = db.get().await?;
+
+        let t = diesel::insert_into(instances::table)
+            .values((instances::name.eq(name.as_ref()), instances::factorio_version.eq(version)))
+            .get_result::<Instance>(&mut conn)
+            .await;
+    }
 }

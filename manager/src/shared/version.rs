@@ -1,19 +1,6 @@
 use dioxus::prelude::*;
-use factorio_version::Version;
 use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
-pub enum VersionSelector {
-    Stable,
-    Experimental,
-    Version(Version),
-}
-
-impl From<Version> for VersionSelector {
-    fn from(value: Version) -> Self {
-        VersionSelector::Version(value)
-    }
-}
+use factorio_version::Version;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LatestReleases {

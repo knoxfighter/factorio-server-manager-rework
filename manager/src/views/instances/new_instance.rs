@@ -1,7 +1,7 @@
 use crate::components::combobox::*;
-use crate::shared::version::{fetch_releases, get_factorio_versions, VersionSelector};
+use crate::shared::version::{fetch_releases, get_factorio_versions};
 use dioxus::prelude::*;
-use factorio_version::Version;
+use factorio_version::{Version, VersionTarget};
 use std::collections::BTreeMap;
 use crate::components::input::Input;
 
@@ -17,7 +17,7 @@ impl FormErrors {
     }
 }
 
-fn validate(name: &str, version: Option<VersionSelector>) -> FormErrors {
+fn validate(name: &str, version: Option<VersionTarget>) -> FormErrors {
     FormErrors {
         name: name.trim().is_empty().then(|| "Name is required.".to_string()),
         version: version
@@ -71,7 +71,7 @@ pub fn NewInstance() -> Element {
 
     if let (Some(versions), Some((stable, experimental))) = (versions(), releases()) {
         let mut query = use_signal(String::new);
-        let mut selected_version = use_signal(|| Some(VersionSelector::Stable));
+        let mut selected_version = use_signal(|| Some(VersionTarget::Stable));
         let mut name = use_signal(String::new);
 
         let onsubmit = move |event: Event<FormData>| {
@@ -108,7 +108,7 @@ pub fn NewInstance() -> Element {
                         }
                     }
                     FieldError { error: errors().name }
-                    Combobox::<VersionSelector> {
+                    Combobox::<VersionTarget> {
                         query: Some(query()),
                         on_query_change: move |q| query.set(q),
                         value: Some(selected_version.into()),
@@ -120,20 +120,20 @@ pub fn NewInstance() -> Element {
                         aria_label: "Select a version",
                         list_aria_label: "Versions",
                         ComboboxEmpty { "No Version found." }
-                        ComboboxOption::<VersionSelector> {
+                        ComboboxOption::<VersionTarget> {
                             index: 0usize,
-                            value: VersionSelector::Stable,
+                            value: VersionTarget::Stable,
                             text_value: stable.clone(),
                             {stable}
                         }
-                        ComboboxOption::<VersionSelector> {
+                        ComboboxOption::<VersionTarget> {
                             index: 1usize,
-                            value: VersionSelector::Experimental,
+                            value: VersionTarget::Experimental,
                             text_value: experimental.clone(),
                             {experimental}
                         }
                         for (i, value) in versions.iter().map(|(_, vec)| vec).flatten().enumerate() {
-                            ComboboxOption::<VersionSelector> {
+                            ComboboxOption::<VersionTarget> {
                                 index: i + 2,
                                 value: value.clone(),
                                 text_value: value.to_string(),
@@ -153,7 +153,23 @@ pub fn NewInstance() -> Element {
     }
 }
 
-#[post("/api/instances/new", _user: crate::backend::models::users::User)]
-pub async fn new_instance(name: String, version: VersionSelector) -> ServerFnResult {
+#[post("/api/instances/new", _user: crate::backend::models::users::User, state: axum::Extension<crate::backend::AppState>)]
+pub async fn new_instance(name: String, version: VersionTarget) -> ServerFnResult {
+    use factorio_server::manager::Manager;
+    use crate::backend::error::BackendError;
+    use crate::backend::models::instances::Instance;
+    use axum::Extension;
+    use crate::backend::AppState;
+
+    // validate user input
+    // version is already validated by parsing it from a string (see factorio-version)
+
+    // name
+    let name = name.trim();
+    let manager: &Extension<AppState> = &state;
+    Manager::validate_filename(name).await.map_err(BackendError::from)?;
+
+
+
     Ok(())
 }

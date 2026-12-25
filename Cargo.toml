@@ -3,12 +3,13 @@ resolver = "3"
 members = ["factorio-server", "manager", "factorio-version"]
 
 [workspace.dependencies]
-diesel = { version = "2.4.1", default-features = false }
+diesel = { version = "2.4.1", default-features = false, features = ["default", "std", "sqlite", "returning_clauses_for_sqlite_3_35"]}
 dotenvy = "0.15.7"
 factorio-version = { path = "factorio-version" }
 rand = "0.10.5"
 reqwest = "0.13.5"
 serde = "1.0.230"
 serde_json = "1.0.157"
+serde_with = "3.25.0"
 thiserror = "2.0.21"
 tokio = "1.55.0"

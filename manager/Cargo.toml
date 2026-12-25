@@ -25,7 +25,7 @@ factorio-version = { workspace = true }
 axum = { version = "0.8.9", optional = true }
 tokio = { workspace = true, features = ["full"], optional = true }
 dotenvy = { workspace = true, optional = true }
-diesel = { workspace = true, features = ["default", "sqlite", "returning_clauses_for_sqlite_3_35"], optional = true }
+diesel = { workspace = true, optional = true }
 diesel_migrations = { version = "2.4.0", features = ["sqlite"], optional = true }
 diesel-async = { version = "0.10.1", features = ["tokio", "sqlite", "sync-connection-wrapper", "bb8", "async-connection-wrapper", "migrations"], optional = true }
 libsqlite3-sys = { version = "0.40.0", features = ["bundled"], optional = true }
