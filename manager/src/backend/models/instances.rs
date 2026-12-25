@@ -20,17 +20,27 @@ impl Instance {
 
         Ok(instances::table
             .filter(instances::name.eq(name.as_ref()))
-            .select(Instance::as_select())
-            .first::<Instance>(&mut conn)
+            .select(Self::as_select())
+            .first::<Self>(&mut conn)
             .await?)
     }
 
-    pub async fn create(db: &DbPool, name: impl AsRef<str>, version: VersionTarget) -> Result<Instance, BackendError> {
+    pub async fn create(
+        db: &DbPool,
+        name: impl AsRef<str>,
+        version: VersionTarget,
+    ) -> Result<Self, BackendError> {
         let mut conn = db.get().await?;
 
         let t = diesel::insert_into(instances::table)
-            .values((instances::name.eq(name.as_ref()), instances::factorio_version.eq(version)))
-            .get_result::<Instance>(&mut conn)
-            .await;
+            .values((
+                instances::name.eq(name.as_ref()),
+                instances::factorio_version.eq(version),
+            ))
+            .returning(Self::as_returning())
+            .get_result(&mut conn)
+            .await?;
+
+        Ok(t)
     }
 }

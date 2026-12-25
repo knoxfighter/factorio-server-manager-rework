@@ -85,7 +85,9 @@ pub fn NewInstance() -> Element {
                     return;
                 }
 
-                new_instance(name(), selected_version().unwrap()).await;
+                if let Err(err) = new_instance(name(), selected_version().unwrap()).await {
+                    errors.set(FormErrors {name: Some(err.to_string()), version: None});
+                }
             }
         };
 
@@ -166,10 +168,10 @@ pub async fn new_instance(name: String, version: VersionTarget) -> ServerFnResul
 
     // name
     let name = name.trim();
-    let manager: &Extension<AppState> = &state;
+    let state: &Extension<AppState> = &state;
     Manager::validate_filename(name).await.map_err(BackendError::from)?;
 
-
+    let _ = Instance::create(&state.db, name, version).await?;
 
     Ok(())
 }
