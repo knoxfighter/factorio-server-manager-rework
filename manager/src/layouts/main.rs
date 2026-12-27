@@ -9,21 +9,26 @@ pub fn MainLayout() -> Element {
     let login = use_server_future(check_login)?;
 
     use_effect(move || {
-        if matches!(*login.read(), Some(Ok(()))) {
+        if matches!(login(), Some(Ok(()))) {
             nav.replace(Route::Login {});
         }
     });
 
-    let logged_in = matches!(*login.read(), Some(Ok(())));
-
     rsx! {
-        if logged_in {
-            Header {}
-
-            Sidebar {}
-
-            Outlet::<Route> {}
+        if matches!(login(), Some(Ok(()))) {
+            ServerDataProvider {
+                Header {}
+                Sidebar {}
+                Outlet::<Route> {}
+            }
         }
+    }
+}
+
+#[component]
+pub fn ServerDataProvider(children: Element) -> Element {
+    rsx! {
+        {children}
     }
 }
 

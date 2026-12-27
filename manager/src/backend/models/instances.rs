@@ -25,6 +25,15 @@ impl Instance {
             .await?)
     }
 
+    pub async fn get_all(db: &DbPool) -> Result<Vec<Instance>, BackendError> {
+        let mut conn = db.get().await?;
+
+        Ok(instances::table
+            .select(Self::as_select())
+            .load::<Self>(&mut conn)
+            .await?)
+    }
+
     pub async fn create(
         db: &DbPool,
         name: impl AsRef<str>,
@@ -32,15 +41,13 @@ impl Instance {
     ) -> Result<Self, BackendError> {
         let mut conn = db.get().await?;
 
-        let t = diesel::insert_into(instances::table)
+        Ok(diesel::insert_into(instances::table)
             .values((
                 instances::name.eq(name.as_ref()),
                 instances::factorio_version.eq(version),
             ))
             .returning(Self::as_returning())
             .get_result(&mut conn)
-            .await?;
-
-        Ok(t)
+            .await?)
     }
 }
