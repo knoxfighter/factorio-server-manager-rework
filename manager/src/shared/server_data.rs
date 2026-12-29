@@ -37,6 +37,7 @@ impl From<instance::Instance> for ServerInstance {
 enum Msg {
     SnapShot(ServerData),
     AddInstance(ServerInstance),
+    RemoveInstance(InstanceId),
 }
 
 impl ServerData {
@@ -82,6 +83,19 @@ impl ServerData {
 
         Ok(())
     }
+
+    pub async fn remove_instance(&mut self, db: &crate::backend::DbPool, id: InstanceId) -> Result<(), crate::backend::error::BackendError> {
+        // delete from DB
+        instance::Instance::delete(db, id).await?;;
+
+        // save in self
+        self.instances.retain(|inst| inst.id != id);
+
+        // send update to clients
+        Self::send_update(Msg::RemoveInstance(id)).await;
+
+        Ok(())
+    }
 }
 
 // Client side extension of the Store, so we trigger component refreshes on update.
@@ -94,6 +108,9 @@ impl<Lens> Store<ServerData, Lens> {
             }
             Msg::AddInstance(inst) => {
                 self.instances().push(inst);
+            }
+            Msg::RemoveInstance(id) => {
+                self.instances().retain(|inst| inst.id != id);
             }
         }
     }

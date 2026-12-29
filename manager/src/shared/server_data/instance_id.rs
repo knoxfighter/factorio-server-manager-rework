@@ -8,7 +8,7 @@ use diesel::{
 };
 use serde::{Deserialize, Serialize};
 
-#[derive(Copy, Clone, Debug, Serialize, Deserialize)]
+#[derive(Copy, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "server", derive(AsExpression, FromSqlRow))]
 #[cfg_attr(feature = "server", diesel(sql_type = Integer))]
 pub struct InstanceId(i32);
@@ -31,6 +31,7 @@ where
         i32::from_sql(bytes).map(Self)
     }
 }
+
 impl From<InstanceId> for i32 {
     fn from(value: InstanceId) -> Self {
         value.0

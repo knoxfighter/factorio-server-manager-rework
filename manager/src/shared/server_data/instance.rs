@@ -65,4 +65,14 @@ impl Instance {
             .get_result(&mut conn)
             .await?)
     }
+
+    pub(super) async fn delete(db: &DbPool, id: InstanceId) -> Result<(), BackendError> {
+        let mut conn = db.get().await?;
+
+        diesel::delete(instances::table.filter(instances::id.eq(id)))
+            .execute(&mut conn)
+            .await?;
+
+        Ok(())
+    }
 }
