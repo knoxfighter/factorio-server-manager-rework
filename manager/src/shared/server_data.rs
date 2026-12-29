@@ -1,10 +1,12 @@
 #[cfg(feature = "server")]
-mod model;
+mod instance;
+mod instance_id;
 
 use dioxus::prelude::*;
 use dioxus_fullstack::ServerEvents;
 use factorio_version::VersionTarget;
 use serde::{Deserialize, Serialize};
+use crate::shared::server_data::instance_id::InstanceId;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Store)]
 pub struct ServerData {
@@ -13,15 +15,15 @@ pub struct ServerData {
 
 #[derive(Serialize, Deserialize, Debug, Clone, Store)]
 pub struct ServerInstance {
-    id: i32,
+    id: InstanceId,
     name: String,
     factorio_version: VersionTarget,
 }
 
 // Conversion/Copy from the Database model.
 #[cfg(feature = "server")]
-impl From<model::Instance> for ServerInstance {
-    fn from(value: model::Instance) -> Self {
+impl From<instance::Instance> for ServerInstance {
+    fn from(value: instance::Instance) -> Self {
         Self {
             id: value.id,
             name: value.name,
@@ -50,7 +52,7 @@ impl ServerData {
     async fn init(
         pool: &crate::backend::DbPool,
     ) -> Result<Self, crate::backend::error::BackendError> {
-        use model::Instance;
+        use instance::Instance;
         let all = Instance::get_all(pool).await?;
 
         Ok(Self {
@@ -70,7 +72,7 @@ impl ServerData {
         version: VersionTarget,
     ) -> Result<(), crate::backend::error::BackendError> {
         // insert into DB
-        let inst: ServerInstance = model::Instance::create(db, name, version).await?.into();
+        let inst: ServerInstance = instance::Instance::create(db, name, version).await?.into();
 
         // save in self
         self.instances.push(inst.clone());

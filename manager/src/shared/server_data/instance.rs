@@ -5,18 +5,19 @@ use diesel::ExpressionMethods;
 use diesel::{QueryDsl, Queryable, QueryableByName, Selectable, SelectableHelper};
 use diesel_async::RunQueryDsl;
 use factorio_version::VersionTarget;
+use crate::shared::server_data::instance_id::InstanceId;
 
 #[derive(Queryable, Selectable, QueryableByName, Clone, Debug)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
 #[diesel(table_name = instances)]
 pub(super) struct Instance {
-    pub(super) id: i32,
+    pub(super) id: InstanceId,
     pub(super) name: String,
     pub(super) factorio_version: VersionTarget,
 }
 
 impl Instance {
-    pub(super) async fn get_by_id(db: &DbPool, id: i32) -> Result<Instance, BackendError> {
+    pub(super) async fn get_by_id(db: &DbPool, id: InstanceId) -> Result<Instance, BackendError> {
         let mut conn = db.get().await?;
 
         Ok(instances::table
