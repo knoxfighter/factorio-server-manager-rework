@@ -26,7 +26,10 @@ impl Instance {
             .await?)
     }
 
-    pub(super) async fn get_by_name(db: &DbPool, name: impl AsRef<str>) -> Result<Instance, BackendError> {
+    pub(super) async fn get_by_name(
+        db: &DbPool,
+        name: impl AsRef<str>,
+    ) -> Result<Instance, BackendError> {
         let mut conn = db.get().await?;
 
         Ok(instances::table

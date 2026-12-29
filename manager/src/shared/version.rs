@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
-use serde::{Deserialize, Serialize};
 use factorio_version::Version;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LatestReleases {

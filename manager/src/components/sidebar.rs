@@ -1,6 +1,6 @@
+use crate::shared::server_data::{ServerData, ServerDataStoreExt, ServerInstanceStoreExt};
 use crate::Route;
 use dioxus::prelude::*;
-use crate::shared::server_data::{ServerData, ServerDataStoreExt, ServerInstanceStoreExt};
 
 const INSTANCES_CSS: Asset = asset!("/assets/styling/instances.css");
 

@@ -99,8 +99,7 @@ pub fn NewInstance() -> Element {
 
         rsx! {
             div {
-                form {
-                    onsubmit,
+                form { onsubmit,
                     label {
                         "Name"
                         Input {

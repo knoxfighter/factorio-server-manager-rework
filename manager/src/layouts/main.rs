@@ -1,8 +1,8 @@
 use crate::components::header::Header;
 use crate::components::sidebar::Sidebar;
+use crate::shared::server_data::use_server_sync;
 use crate::Route;
 use dioxus::prelude::*;
-use crate::shared::server_data::use_server_sync;
 
 #[component]
 pub fn MainLayout() -> Element {

@@ -1,17 +1,17 @@
-use std::ffi::OsStr;
 use crate::Progress;
 use crate::cache::Cache;
 use crate::data::Data;
+use crate::drop_guard::DropGuard;
 use crate::error::ServerError;
 use crate::instance::{Instance, InstanceSettings};
 use crate::utilities::assure_subdir;
 use factorio_version::Version;
+use std::ffi::OsStr;
 use std::fs::create_dir_all;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use tokio::fs;
 use tokio::fs::rename;
-use crate::drop_guard::DropGuard;
 
 pub struct Manager {
     root_path: PathBuf,
@@ -41,7 +41,9 @@ impl Manager {
     /// When moving to a different filesystem, filenames might get invalidated.
     pub async fn validate_filename(filename: &str) -> Result<(), ServerError> {
         if filename.is_empty() || filename.len() > 255 || filename.contains('\0') {
-            return Err(ServerError::InvalidFilename("empty, too long, or contains NUL".into()));
+            return Err(ServerError::InvalidFilename(
+                "empty, too long, or contains NUL".into(),
+            ));
         }
 
         // Check for path traversal. Input path must be a single normal component.
@@ -49,7 +51,11 @@ impl Manager {
         match (comps.next(), comps.next()) {
             // check if only one component that is a "normal" one. So no .., ., etc
             (Some(Component::Normal(c)), None) if c == OsStr::new(filename) => {}
-            _ => return Err(ServerError::InvalidFilename("not a single plain folder name".into())),
+            _ => {
+                return Err(ServerError::InvalidFilename(
+                    "not a single plain folder name".into(),
+                ));
+            }
         }
 
         // Create temporary directory for testing
@@ -60,8 +66,8 @@ impl Manager {
         let tmp_target = tmp_base.join(filename);
         // check if directory could be created (or already exists)
         match fs::create_dir(&tmp_target).await {
-            Ok(()) => {},
-            Err(e) if e.kind() == ErrorKind::AlreadyExists => {},
+            Ok(()) => {}
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
             Err(e) => return Err(e.into()),
         };
 
@@ -73,7 +79,9 @@ impl Manager {
         // final sanity check if dir is really where it should be
         let tmp_target = tmp_target.canonicalize()?;
         if tmp_target.parent() != Some(tmp_base.as_path()) || !tmp_target.is_dir() {
-            return Err(ServerError::InvalidFilename("resolved outside the expected directory or not a directory".into()));
+            return Err(ServerError::InvalidFilename(
+                "resolved outside the expected directory or not a directory".into(),
+            ));
         }
 
         Ok(())

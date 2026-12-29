@@ -1,7 +1,7 @@
+use crate::{ParseError, Version};
+use serde_with::{DeserializeFromStr, SerializeDisplay};
 use std::fmt::{Display, Formatter};
 use std::str::FromStr;
-use serde_with::{DeserializeFromStr, SerializeDisplay};
-use crate::{ParseError, Version};
 
 #[cfg(feature = "diesel")]
 use diesel::{
@@ -16,7 +16,9 @@ use diesel::{
 const STABLE: &str = "stable";
 const EXPERIMENTAL: &str = "experimental";
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, DeserializeFromStr, SerializeDisplay)]
+#[derive(
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, DeserializeFromStr, SerializeDisplay,
+)]
 #[cfg_attr(feature = "diesel", derive(AsExpression, FromSqlRow))]
 #[cfg_attr(feature = "diesel", diesel(sql_type = Text))]
 pub enum VersionTarget {
@@ -75,15 +77,27 @@ where
 
 #[cfg(test)]
 mod tests {
-    use std::str::FromStr;
     use super::*;
+    use std::str::FromStr;
 
     #[test]
     fn parse() {
-        assert_eq!(VersionTarget::from_str("1.2.3").unwrap(), VersionTarget::Version([1, 2, 3].into()));
-        assert_eq!(VersionTarget::from_str("2.25.100").unwrap(), VersionTarget::Version([2, 25, 100].into()));
-        assert_eq!(VersionTarget::from_str("stable").unwrap(), VersionTarget::Stable);
-        assert_eq!(VersionTarget::from_str("experimental").unwrap(), VersionTarget::Experimental);
+        assert_eq!(
+            VersionTarget::from_str("1.2.3").unwrap(),
+            VersionTarget::Version([1, 2, 3].into())
+        );
+        assert_eq!(
+            VersionTarget::from_str("2.25.100").unwrap(),
+            VersionTarget::Version([2, 25, 100].into())
+        );
+        assert_eq!(
+            VersionTarget::from_str("stable").unwrap(),
+            VersionTarget::Stable
+        );
+        assert_eq!(
+            VersionTarget::from_str("experimental").unwrap(),
+            VersionTarget::Experimental
+        );
 
         assert!(VersionTarget::from_str("1.2").is_err());
         assert!(VersionTarget::from_str("1.2.3.4").is_err());
@@ -94,16 +108,34 @@ mod tests {
 
     #[test]
     fn serde_serialize() {
-        assert_eq!(serde_json::to_string(&VersionTarget::Version([1, 2, 3].into())).unwrap(), "\"1.2.3\"");
-        assert_eq!(serde_json::to_string(&VersionTarget::Stable).unwrap(), "\"stable\"");
-        assert_eq!(serde_json::to_string(&VersionTarget::Experimental).unwrap(), "\"experimental\"");
+        assert_eq!(
+            serde_json::to_string(&VersionTarget::Version([1, 2, 3].into())).unwrap(),
+            "\"1.2.3\""
+        );
+        assert_eq!(
+            serde_json::to_string(&VersionTarget::Stable).unwrap(),
+            "\"stable\""
+        );
+        assert_eq!(
+            serde_json::to_string(&VersionTarget::Experimental).unwrap(),
+            "\"experimental\""
+        );
     }
 
     #[test]
     fn serde_deserialize() {
-        assert_eq!(serde_json::from_str::<VersionTarget>("\"1.2.3\"").unwrap(), VersionTarget::Version([1, 2, 3].into()));
-        assert_eq!(serde_json::from_str::<VersionTarget>("\"stable\"").unwrap(), VersionTarget::Stable);
-        assert_eq!(serde_json::from_str::<VersionTarget>("\"experimental\"").unwrap(), VersionTarget::Experimental);
+        assert_eq!(
+            serde_json::from_str::<VersionTarget>("\"1.2.3\"").unwrap(),
+            VersionTarget::Version([1, 2, 3].into())
+        );
+        assert_eq!(
+            serde_json::from_str::<VersionTarget>("\"stable\"").unwrap(),
+            VersionTarget::Stable
+        );
+        assert_eq!(
+            serde_json::from_str::<VersionTarget>("\"experimental\"").unwrap(),
+            VersionTarget::Experimental
+        );
 
         assert!(serde_json::from_str::<VersionTarget>("\"1.2\"").is_err());
         assert!(serde_json::from_str::<VersionTarget>("\"1.2.3.4\"").is_err());

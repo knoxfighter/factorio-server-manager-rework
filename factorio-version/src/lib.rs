@@ -1,9 +1,9 @@
-pub mod version;
 pub mod target;
+pub mod version;
 
 // Reexported, so we dont have to write the submods.
-pub use version::Version;
 pub use target::VersionTarget;
+pub use version::Version;
 
 use std::error::Error;
 use std::fmt::{Display, Formatter};

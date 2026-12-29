@@ -63,7 +63,12 @@ impl ServerData {
         let _ = data::UPDATES.send(msg);
     }
 
-    pub async fn add_instance(&mut self, db: &crate::backend::DbPool, name: impl AsRef<str>, version: VersionTarget) -> Result<(), crate::backend::error::BackendError> {
+    pub async fn add_instance(
+        &mut self,
+        db: &crate::backend::DbPool,
+        name: impl AsRef<str>,
+        version: VersionTarget,
+    ) -> Result<(), crate::backend::error::BackendError> {
         // insert into DB
         let inst: ServerInstance = model::Instance::create(db, name, version).await?.into();
 
