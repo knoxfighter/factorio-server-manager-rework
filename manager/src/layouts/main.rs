@@ -2,6 +2,7 @@ use crate::components::header::Header;
 use crate::components::sidebar::Sidebar;
 use crate::Route;
 use dioxus::prelude::*;
+use crate::shared::server_data::use_server_sync;
 
 #[component]
 pub fn MainLayout() -> Element {
@@ -9,7 +10,7 @@ pub fn MainLayout() -> Element {
     let login = use_server_future(check_login)?;
 
     use_effect(move || {
-        if matches!(login(), Some(Ok(()))) {
+        if !matches!(login(), Some(Ok(()))) {
             nav.replace(Route::Login {});
         }
     });
@@ -27,6 +28,8 @@ pub fn MainLayout() -> Element {
 
 #[component]
 pub fn ServerDataProvider(children: Element) -> Element {
+    use_server_sync();
+
     rsx! {
         {children}
     }

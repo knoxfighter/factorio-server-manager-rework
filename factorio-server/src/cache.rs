@@ -11,6 +11,7 @@ use scraper::Selector;
 use std::collections::HashMap;
 use std::fs::remove_dir_all;
 use std::path::{Path, PathBuf};
+use rc_zip_tokio::ReadZip;
 use tokio::fs::{File, create_dir_all};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::broadcast;

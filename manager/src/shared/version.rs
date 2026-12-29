@@ -27,8 +27,7 @@ pub(crate) async fn get_factorio_versions() -> ServerFnResult<Vec<Version>> {
         .get_available_versions()
         .await
         .map_err(BackendError::from)?
-        .keys()
-        .map(|v| (*v).into())
+        .into_keys()
         .collect::<Vec<Version>>())
 }
 

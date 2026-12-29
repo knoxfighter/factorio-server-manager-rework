@@ -30,7 +30,7 @@ pub fn Login() -> Element {
             .await
             {
                 Ok(_) => {
-                    navigator.push(Route::Echo {});
+                    navigator.replace(Route::Echo {});
                 }
                 Err(err) => {
                     login_error.set(Some(err.to_string()));

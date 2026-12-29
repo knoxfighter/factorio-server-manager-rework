@@ -1,11 +1,13 @@
 use crate::Route;
 use dioxus::prelude::*;
+use crate::shared::server_data::{ServerData, ServerDataStoreExt, ServerInstanceStoreExt};
 
 const INSTANCES_CSS: Asset = asset!("/assets/styling/instances.css");
 
 #[component]
 pub fn Sidebar() -> Element {
-    let items = use_signal(|| vec!["Instance1", "Instance2", "Instance3"]);
+    let data: Store<ServerData> = use_context();
+    let instances = data.instances();
 
     rsx! {
         document::Link { rel: "stylesheet", href: INSTANCES_CSS }
@@ -13,8 +15,8 @@ pub fn Sidebar() -> Element {
         div { id: "instances",
             div { class: "list",
                 ul {
-                    for item in items.iter() {
-                        li { "{item}" }
+                    for instance in instances.iter() {
+                        li { "{instance.name()}" }
                     }
                 }
             }

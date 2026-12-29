@@ -9,13 +9,24 @@ use factorio_version::VersionTarget;
 #[derive(Queryable, Selectable, QueryableByName, Clone, Debug)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
 #[diesel(table_name = instances)]
-pub struct Instance {
-    pub name: String,
-    pub factorio_version: VersionTarget,
+pub(super) struct Instance {
+    pub(super) id: i32,
+    pub(super) name: String,
+    pub(super) factorio_version: VersionTarget,
 }
 
 impl Instance {
-    pub async fn get_by_name(db: &DbPool, name: impl AsRef<str>) -> Result<Instance, BackendError> {
+    pub(super) async fn get_by_id(db: &DbPool, id: i32) -> Result<Instance, BackendError> {
+        let mut conn = db.get().await?;
+
+        Ok(instances::table
+            .filter(instances::id.eq(id))
+            .select(Self::as_select())
+            .first::<Self>(&mut conn)
+            .await?)
+    }
+
+    pub(super) async fn get_by_name(db: &DbPool, name: impl AsRef<str>) -> Result<Instance, BackendError> {
         let mut conn = db.get().await?;
 
         Ok(instances::table
@@ -25,7 +36,7 @@ impl Instance {
             .await?)
     }
 
-    pub async fn get_all(db: &DbPool) -> Result<Vec<Instance>, BackendError> {
+    pub(super) async fn get_all(db: &DbPool) -> Result<Vec<Instance>, BackendError> {
         let mut conn = db.get().await?;
 
         Ok(instances::table
@@ -34,7 +45,7 @@ impl Instance {
             .await?)
     }
 
-    pub async fn create(
+    pub(super) async fn create(
         db: &DbPool,
         name: impl AsRef<str>,
         version: VersionTarget,

@@ -11,6 +11,7 @@ edition = "2021"
 dioxus = { version = "0.7.10", features = ["router", "fullstack"] }
 dioxus-fullstack = "0.7.10"
 dioxus-cli-config = "0.7.10"
+dioxus-sdk-time = "0.7.0"
 dioxus-primitives = { git = "https://github.com/DioxusLabs/components", default-features = false, version = "0.0.1" }
 dioxus-icons = { version = "0.1.0", default-features = false }
 
@@ -23,12 +24,12 @@ factorio-version = { workspace = true }
 
 # server only stuff
 axum = { version = "0.8.9", optional = true }
-tokio = { workspace = true, features = ["full"], optional = true }
 dotenvy = { workspace = true, optional = true }
 diesel = { workspace = true, optional = true }
 diesel_migrations = { version = "2.4.0", features = ["sqlite"], optional = true }
 diesel-async = { version = "0.10.1", features = ["tokio", "sqlite", "sync-connection-wrapper", "bb8", "async-connection-wrapper", "migrations"], optional = true }
 libsqlite3-sys = { version = "0.40.0", features = ["bundled"], optional = true }
+tokio = { workspace = true, features = ["full"], optional = true}
 tower = { version = "0.5.3", features = ["tokio"], optional = true }
 tower-http = { version = "0.7.1", features = ["auth"], optional = true }
 tower-sessions = { version = "0.15.0", features = ["signed"], optional = true }

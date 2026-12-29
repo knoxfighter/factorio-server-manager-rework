@@ -92,6 +92,9 @@ pub async fn launch() {
         config,
     };
 
+    // Init Data
+    crate::shared::server_data::data::init(&state.db).await.unwrap();
+
     let app = axum::Router::new()
         .serve_dioxus_application(ServeConfig::new(), App)
         .layer(

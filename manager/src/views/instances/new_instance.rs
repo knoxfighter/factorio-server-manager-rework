@@ -1,9 +1,9 @@
 use crate::components::combobox::*;
+use crate::components::input::Input;
 use crate::shared::version::{fetch_releases, get_factorio_versions};
 use dioxus::prelude::*;
 use factorio_version::{Version, VersionTarget};
 use std::collections::BTreeMap;
-use crate::components::input::Input;
 
 #[derive(Clone, Default, PartialEq, Debug)]
 struct FormErrors {
@@ -19,7 +19,10 @@ impl FormErrors {
 
 fn validate(name: &str, version: Option<VersionTarget>) -> FormErrors {
     FormErrors {
-        name: name.trim().is_empty().then(|| "Name is required.".to_string()),
+        name: name
+            .trim()
+            .is_empty()
+            .then(|| "Name is required.".to_string()),
         version: version
             .is_none()
             .then(|| "Please select a version.".to_string()),
@@ -86,7 +89,10 @@ pub fn NewInstance() -> Element {
                 }
 
                 if let Err(err) = new_instance(name(), selected_version().unwrap()).await {
-                    errors.set(FormErrors {name: Some(err.to_string()), version: None});
+                    errors.set(FormErrors {
+                        name: Some(err.to_string()),
+                        version: None,
+                    });
                 }
             }
         };
@@ -157,11 +163,10 @@ pub fn NewInstance() -> Element {
 
 #[post("/api/instances/new", _user: crate::backend::models::users::User, state: axum::Extension<crate::backend::AppState>)]
 pub async fn new_instance(name: String, version: VersionTarget) -> ServerFnResult {
-    use factorio_server::manager::Manager;
     use crate::backend::error::BackendError;
-    use crate::backend::models::instances::Instance;
-    use axum::Extension;
     use crate::backend::AppState;
+    use axum::Extension;
+    use factorio_server::manager::Manager;
 
     // validate user input
     // version is already validated by parsing it from a string (see factorio-version)
@@ -169,9 +174,14 @@ pub async fn new_instance(name: String, version: VersionTarget) -> ServerFnResul
     // name
     let name = name.trim();
     let state: &Extension<AppState> = &state;
-    Manager::validate_filename(name).await.map_err(BackendError::from)?;
+    Manager::validate_filename(name)
+        .await
+        .map_err(BackendError::from)?;
 
-    let _ = Instance::create(&state.db, name, version).await?;
+    crate::shared::server_data::data::get_locked()
+        .await
+        .add_instance(&state.db, name, version)
+        .await?;
 
     Ok(())
 }
