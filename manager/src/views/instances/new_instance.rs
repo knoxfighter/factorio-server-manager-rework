@@ -48,10 +48,10 @@ pub fn NewInstance() -> Element {
 
     let releases = use_resource(fetch_releases);
     let releases = use_memo(move || {
-        releases().and_then(Result::ok).and_then(|r| {
+        releases().and_then(Result::ok).map(|r| {
             let stable = format!("stable ({})", r.stable.headless);
             let experimental = format!("experimental ({})", r.experimental.headless);
-            Some((stable, experimental))
+            (stable, experimental)
         })
     });
 
