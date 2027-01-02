@@ -1,11 +1,11 @@
 use crate::backend::error::BackendError;
 use crate::backend::schema::instances;
 use crate::backend::DbPool;
+use crate::shared::server_data::instance_id::InstanceId;
 use diesel::ExpressionMethods;
 use diesel::{QueryDsl, Queryable, QueryableByName, Selectable, SelectableHelper};
 use diesel_async::RunQueryDsl;
 use factorio_version::VersionTarget;
-use crate::shared::server_data::instance_id::InstanceId;
 
 #[derive(Queryable, Selectable, QueryableByName, Clone, Debug)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
@@ -70,6 +70,36 @@ impl Instance {
         let mut conn = db.get().await?;
 
         diesel::delete(instances::table.filter(instances::id.eq(id)))
+            .execute(&mut conn)
+            .await?;
+
+        Ok(())
+    }
+
+    pub(super) async fn update_name(
+        db: &DbPool,
+        id: InstanceId,
+        name: impl AsRef<str>,
+    ) -> Result<(), BackendError> {
+        let mut conn = db.get().await?;
+
+        diesel::update(instances::table.filter(instances::id.eq(id)))
+            .set(instances::name.eq(name.as_ref()))
+            .execute(&mut conn)
+            .await?;
+
+        Ok(())
+    }
+
+    pub(super) async fn update_version(
+        db: &DbPool,
+        id: InstanceId,
+        version: VersionTarget,
+    ) -> Result<(), BackendError> {
+        let mut conn = db.get().await?;
+
+        diesel::update(instances::table.filter(instances::id.eq(id)))
+            .set(instances::factorio_version.eq(version))
             .execute(&mut conn)
             .await?;
 

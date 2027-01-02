@@ -1,0 +1,8 @@
+#instance {
+	display: grid;
+	grid-template-columns: 200px auto;
+
+	> .sidebar {
+		border-right: 1px solid black;
+	}
+}

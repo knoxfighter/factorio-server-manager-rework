@@ -10,13 +10,20 @@ pub fn Sidebar() -> Element {
     let instances = data.instances();
 
     rsx! {
-        document::Link { rel: "stylesheet", href: INSTANCES_CSS }
+        Stylesheet { href: INSTANCES_CSS }
 
         div { id: "instances",
             div { class: "list",
                 ul {
                     for instance in instances.iter() {
-                        li { "{instance.name()}" }
+                        li {
+                            Link {
+                                to: Route::Instance {
+                                    id: *instance.id().read(),
+                                },
+                                "{instance.name()}"
+                            }
+                        }
                     }
                 }
             }

@@ -1,18 +1,18 @@
-use crate::components::combobox::*;
+use crate::components::field_error::FieldError;
 use crate::components::input::Input;
-use crate::shared::version::{fetch_releases, get_factorio_versions};
+use crate::components::version_selector::VersionSelector;
 use dioxus::prelude::*;
-use factorio_version::{Version, VersionTarget};
-use std::collections::BTreeMap;
+use factorio_version::VersionTarget;
 
 #[derive(Clone, Default, PartialEq, Debug)]
 struct FormErrors {
     name: Option<String>,
     version: Option<String>,
+    general: Option<String>,
 }
 
 impl FormErrors {
-    fn is_empty(&self) -> bool {
+    fn is_valid(&self) -> bool {
         self.name.is_none() && self.version.is_none()
     }
 }
@@ -26,19 +26,7 @@ fn validate(name: &str, version: Option<VersionTarget>) -> FormErrors {
         version: version
             .is_none()
             .then(|| "Please select a version.".to_string()),
-    }
-}
-
-#[component]
-fn FieldError(error: Option<String>) -> Element {
-    rsx! {
-        if let Some(error) = error {
-            div {
-                role: "alert",
-                style: "color: var(--secondary-error-color); font-size: 0.875rem;",
-                "{error}"
-            }
-        }
+        general: None,
     }
 }
 
@@ -46,116 +34,53 @@ fn FieldError(error: Option<String>) -> Element {
 pub fn NewInstance() -> Element {
     let mut errors = use_signal(FormErrors::default);
 
-    let releases = use_resource(fetch_releases);
-    let releases = use_memo(move || {
-        releases().and_then(Result::ok).map(|r| {
-            let stable = format!("stable ({})", r.stable.headless);
-            let experimental = format!("experimental ({})", r.experimental.headless);
-            (stable, experimental)
-        })
-    });
+    let selected_version = use_signal(|| Some(VersionTarget::Stable));
+    let mut name = use_signal(String::new);
 
-    let versions = use_resource(get_factorio_versions);
-    let versions = use_memo(move || {
-        versions().and_then(Result::ok).map(|mut v| {
-            v.sort();
-            let mut groups: BTreeMap<(u16, u16), Vec<Version>> = BTreeMap::new();
+    let onsubmit = move |event: Event<FormData>| {
+        event.prevent_default();
 
-            for version in v {
-                groups
-                    .entry((version.major(), version.minor()))
-                    .or_default()
-                    .push(version);
+        async move {
+            let validation = validate(&name(), selected_version());
+            let valid = validation.is_valid();
+            errors.set(validation);
+            if !valid {
+                return;
             }
 
-            groups
-        })
-    });
-
-    if let (Some(versions), Some((stable, experimental))) = (versions(), releases()) {
-        let mut query = use_signal(String::new);
-        let mut selected_version = use_signal(|| Some(VersionTarget::Stable));
-        let mut name = use_signal(String::new);
-
-        let onsubmit = move |event: Event<FormData>| {
-            event.prevent_default();
-
-            async move {
-                let validation = validate(&name(), selected_version());
-                let valid = validation.is_empty();
-                errors.set(validation);
-                if !valid {
-                    return;
-                }
-
-                if let Err(err) = new_instance(name(), selected_version().unwrap()).await {
-                    errors.set(FormErrors {
-                        name: Some(err.to_string()),
-                        version: None,
-                    });
-                }
-            }
-        };
-
-        rsx! {
-            div {
-                form { onsubmit,
-                    label {
-                        "Name"
-                        Input {
-                            name: "name",
-                            r#type: "text",
-                            placeholder: "Instance Name",
-                            value: name,
-                            aria_invalid: errors().name.is_some(),
-                            oninput: move |e: FormEvent| {
-                                name.set(e.value());
-                                errors.write().name = None;
-                            },
-                        }
-                    }
-                    FieldError { error: errors().name }
-                    Combobox::<VersionTarget> {
-                        query: Some(query()),
-                        on_query_change: move |q| query.set(q),
-                        value: Some(selected_version.into()),
-                        on_value_change: move |v| {
-                            selected_version.set(v);
-                            errors.write().version = None;
-                        },
-                        placeholder: "Select a version",
-                        aria_label: "Select a version",
-                        list_aria_label: "Versions",
-                        ComboboxEmpty { "No Version found." }
-                        ComboboxOption::<VersionTarget> {
-                            index: 0usize,
-                            value: VersionTarget::Stable,
-                            text_value: stable.clone(),
-                            {stable}
-                        }
-                        ComboboxOption::<VersionTarget> {
-                            index: 1usize,
-                            value: VersionTarget::Experimental,
-                            text_value: experimental.clone(),
-                            {experimental}
-                        }
-                        for (i, value) in versions.iter().map(|(_, vec)| vec).flatten().enumerate() {
-                            ComboboxOption::<VersionTarget> {
-                                index: i + 2,
-                                value: value.clone(),
-                                text_value: value.to_string(),
-                                {value.to_string()}
-                            }
-                        }
-                    }
-                    FieldError { error: errors().version }
-                    Input { name: "Create", r#type: "submit", value: "Create" }
-                }
+            if let Err(err) = new_instance(name(), selected_version().unwrap()).await {
+                errors.set(FormErrors {
+                    name: None,
+                    version: None,
+                    general: Some(err.to_string()),
+                });
             }
         }
-    } else {
-        rsx! {
-            div { "loading..." }
+    };
+
+    rsx! {
+        div {
+            form { onsubmit,
+                label {
+                    "Name"
+                    Input {
+                        name: "name",
+                        r#type: "text",
+                        placeholder: "Instance Name",
+                        value: name,
+                        aria_invalid: errors().name.is_some(),
+                        oninput: move |e: FormEvent| {
+                            name.set(e.value());
+                            errors.write().name = None;
+                        },
+                    }
+                }
+                FieldError { error: errors().name }
+                VersionSelector { selected_version }
+                FieldError { error: errors().version }
+                Input { name: "Create", r#type: "submit", value: "Create" }
+                FieldError { error: errors().general }
+            }
         }
     }
 }

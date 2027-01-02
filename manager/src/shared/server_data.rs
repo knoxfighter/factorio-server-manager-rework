@@ -1,12 +1,12 @@
 #[cfg(feature = "server")]
 mod instance;
-mod instance_id;
+pub mod instance_id;
 
+use crate::shared::server_data::instance_id::InstanceId;
 use dioxus::prelude::*;
 use dioxus_fullstack::ServerEvents;
 use factorio_version::VersionTarget;
 use serde::{Deserialize, Serialize};
-use crate::shared::server_data::instance_id::InstanceId;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Store)]
 pub struct ServerData {
@@ -18,6 +18,7 @@ pub struct ServerInstance {
     id: InstanceId,
     name: String,
     factorio_version: VersionTarget,
+    running: bool,
 }
 
 // Conversion/Copy from the Database model.
@@ -28,6 +29,7 @@ impl From<instance::Instance> for ServerInstance {
             id: value.id,
             name: value.name,
             factorio_version: value.factorio_version,
+            running: false,
         }
     }
 }
@@ -38,6 +40,11 @@ enum Msg {
     SnapShot(ServerData),
     AddInstance(ServerInstance),
     RemoveInstance(InstanceId),
+    UpdateInstance((InstanceId, MsgInstance)),
+}
+#[derive(Serialize, Deserialize, Debug, Clone)]
+enum MsgInstance {
+    Name(String),
 }
 
 impl ServerData {
@@ -61,11 +68,12 @@ impl ServerData {
         })
     }
 
-    async fn send_update(msg: Msg) {
+    fn send_update(msg: Msg) {
         // will fail with no listener, which we don't care about
         let _ = data::UPDATES.send(msg);
     }
 
+    /// Check name before creating instance
     pub async fn add_instance(
         &mut self,
         db: &crate::backend::DbPool,
@@ -79,20 +87,50 @@ impl ServerData {
         self.instances.push(inst.clone());
 
         // Send the update to all clients
-        Self::send_update(Msg::AddInstance(inst)).await;
+        Self::send_update(Msg::AddInstance(inst));
 
         Ok(())
     }
 
-    pub async fn remove_instance(&mut self, db: &crate::backend::DbPool, id: InstanceId) -> Result<(), crate::backend::error::BackendError> {
+    pub async fn remove_instance(
+        &mut self,
+        db: &crate::backend::DbPool,
+        id: InstanceId,
+    ) -> Result<(), crate::backend::error::BackendError> {
         // delete from DB
-        instance::Instance::delete(db, id).await?;;
+        instance::Instance::delete(db, id).await?;
 
         // save in self
         self.instances.retain(|inst| inst.id != id);
 
         // send update to clients
-        Self::send_update(Msg::RemoveInstance(id)).await;
+        Self::send_update(Msg::RemoveInstance(id));
+
+        Ok(())
+    }
+}
+
+#[cfg(feature = "server")]
+impl ServerInstance {
+    fn send_update(&self, msg: MsgInstance) {
+        // will fail with no listener, which we don't care about
+        let _ = data::UPDATES.send(Msg::UpdateInstance((self.id, msg)));
+    }
+
+    /// Check name before updating the name
+    pub async fn update_name(
+        &mut self,
+        db: &crate::backend::DbPool,
+        name: impl AsRef<str>,
+    ) -> Result<(), crate::backend::error::BackendError> {
+        // update in DB
+        instance::Instance::update_name(db, self.id, name.as_ref()).await?;
+
+        // save in self
+        self.name = name.as_ref().to_string();
+
+        // Send update to clients
+        self.send_update(MsgInstance::Name(name.as_ref().to_string()));
 
         Ok(())
     }
@@ -111,6 +149,11 @@ impl<Lens> Store<ServerData, Lens> {
             }
             Msg::RemoveInstance(id) => {
                 self.instances().retain(|inst| inst.id != id);
+            }
+            Msg::UpdateInstance((id, MsgInstance::Name(name))) => {
+                if let Some(mut inst) = self.instances().iter_mut().find(|inst| inst.id == id) {
+                    inst.name = name.to_string();
+                }
             }
         }
     }

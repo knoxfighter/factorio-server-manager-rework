@@ -1,5 +1,7 @@
 use crate::components::echo::Echo;
 use crate::components::toast::ToastProvider;
+use crate::shared::server_data::instance_id::InstanceId;
+use crate::views::instances::instance::Instance;
 use crate::views::instances::new_instance::NewInstance;
 use crate::views::login::Login;
 use dioxus::prelude::*;
@@ -27,8 +29,9 @@ enum Route {
 
             #[route("/instances/new")]
              NewInstance {},
-            // #[route("/blog/:id")]
-            // Blog { id: i32 },
+
+            #[route("/instance/:id")]
+            Instance { id: InstanceId},
         // #[end_layout]
     // #[end_layout]
 }
